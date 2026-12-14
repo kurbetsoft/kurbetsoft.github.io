@@ -104,6 +104,10 @@ body {
   window.addEventListener("error", function (e) { add("onerror", [e.message + " @" + e.filename + ":" + e.lineno]); });
   window.addEventListener("unhandledrejection", function (e) { add("reject", [e.reason]); });
   var t0 = Date.now();
+  // Движок Godot 4.7 собран с WebAssembly SIMD: Safari понимает его только с iOS 16.4.
+  var simd = true;
+  try { simd = WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11])); } catch (e) { simd = false; }
+  window.__kkSimd = simd;
   setTimeout(function () {
     var st = document.getElementById("status");
     if (!st || !document.body.contains(st)) return;
@@ -220,6 +224,7 @@ const engine = new Engine(GODOT_CONFIG);
 	const missing = Engine.getMissingFeatures({
 		threads: GODOT_THREADS_ENABLED,
 	});
+	if (window.__kkSimd === false) { missing.push('WebAssembly SIMD — обновите iOS до 16.4+ / update iOS to 16.4+'); }
 
 	if (missing.length !== 0) {
 		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
