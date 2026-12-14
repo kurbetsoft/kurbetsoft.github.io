@@ -152,6 +152,32 @@ body {
     } else if (!once) { once = true; go(); }
   }, true);
 })();</script>
+<script>function kkUnsupported(missing) {
+  var ua = navigator.userAgent;
+  var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var android = /Android/.test(ua);
+  var noGL = missing.some(function (m) { return /WebGL/.test(m); }) && !missing.some(function (m) { return m === "SIMD"; });
+  var l = (navigator.language || "en").slice(0, 2);
+  var T = {
+    ru: { ios: "Игре нужна iOS 16.4 или новее.\nОбновите iPhone/iPad: Настройки → Основные → Обновление ПО.",
+          android: "Браузер устарел.\nОбновите Chrome (нужна версия 91 или новее) или откройте игру в другом свежем браузере.",
+          desktop: "Браузер устарел.\nОбновите его или откройте игру в свежем Chrome, Edge, Firefox или Safari 16.4+.",
+          gl_mobile: "Это устройство не поддерживает WebGL 2, поэтому игра в браузере на нём не запустится.",
+          gl_desktop: "Браузер не может включить WebGL 2.\nВключите аппаратное ускорение в настройках браузера или обновите драйвер видеокарты." },
+    uk: { ios: "Грі потрібна iOS 16.4 або новіша.\nОновіть iPhone/iPad: Параметри → Загальні → Оновлення ПЗ.",
+          android: "Браузер застарів.\nОновіть Chrome (потрібна версія 91 або новіша) або відкрийте гру в іншому свіжому браузері.",
+          desktop: "Браузер застарів.\nОновіть його або відкрийте гру в свіжому Chrome, Edge, Firefox або Safari 16.4+.",
+          gl_mobile: "Цей пристрій не підтримує WebGL 2, тому гра в браузері на ньому не запуститься.",
+          gl_desktop: "Браузер не може ввімкнути WebGL 2.\nУвімкніть апаратне прискорення в налаштуваннях браузера або оновіть драйвер відеокарти." },
+    en: { ios: "This game needs iOS 16.4 or newer.\nUpdate your iPhone/iPad: Settings → General → Software Update.",
+          android: "Your browser is out of date.\nUpdate Chrome (version 91 or newer) or open the game in another up-to-date browser.",
+          desktop: "Your browser is out of date.\nUpdate it or open the game in a recent Chrome, Edge, Firefox or Safari 16.4+.",
+          gl_mobile: "This device does not support WebGL 2, so the game can't run in its browser.",
+          gl_desktop: "Your browser can't enable WebGL 2.\nTurn on hardware acceleration in the browser settings or update your graphics driver." }
+  }[l === "ru" || l === "uk" ? l : "en"];
+  if (noGL) return (ios || android) ? T.gl_mobile : T.gl_desktop;
+  return ios ? T.ios : android ? T.android : T.desktop;
+}</script>
 </head>
 	<body>
 		<canvas id="canvas">
@@ -224,7 +250,8 @@ const engine = new Engine(GODOT_CONFIG);
 	const missing = Engine.getMissingFeatures({
 		threads: GODOT_THREADS_ENABLED,
 	});
-	if (window.__kkSimd === false) { missing.push('WebAssembly SIMD — обновите iOS до 16.4+ / update iOS to 16.4+'); }
+	if (window.__kkSimd === false && missing.indexOf('SIMD') < 0) { missing.push('SIMD'); }
+	if (missing.length) { var kkText = kkUnsupported(missing); missing.splice(0, missing.length, kkText); }
 
 	if (missing.length !== 0) {
 		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
@@ -254,7 +281,7 @@ const engine = new Engine(GODOT_CONFIG);
 			});
 		} else {
 			// Display the message as usual
-			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			const missingMsg = '';
 			displayFailureNotice(missingMsg + missing.join('\n'));
 		}
 	} else {
